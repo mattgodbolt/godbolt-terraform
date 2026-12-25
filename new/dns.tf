@@ -93,13 +93,11 @@ resource "aws_route53_record" "beebide" {
 resource "aws_route53_record" "slides" {
   for_each = {
     old-dog-new-tricks = "old-dog-new-tricks"
-    ooopsie            = "ooopsie"
   }
   zone_id = aws_route53_zone.xania.zone_id
   name    = "${each.value}.xania.org"
   type    = "CNAME"
-  # Short for ooopsie, which is about to move to the redirect in ooopsie.tf.
-  ttl     = each.value == "ooopsie" ? 60 : 3600
+  ttl     = 3600
   records = ["mattgodbolt.github.io"]
 }
 

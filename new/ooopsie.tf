@@ -56,8 +56,6 @@ resource "aws_cloudfront_function" "ooopsie-redirect" {
   JS
 }
 
-# Nothing points at this until the ooopsie.xania.org record is changed from GitHub to here, which
-# has to wait until ooopsie.dev works.
 resource "aws_cloudfront_distribution" "ooopsie-redirect" {
   enabled         = true
   is_ipv6_enabled = true
@@ -100,5 +98,20 @@ resource "aws_cloudfront_distribution" "ooopsie-redirect" {
     acm_certificate_arn      = aws_acm_certificate.xania-org.arn
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
+  }
+}
+
+resource "aws_route53_record" "ooopsie-redirect" {
+  for_each = {
+    a    = "A"
+    aaaa = "AAAA"
+  }
+  zone_id = aws_route53_zone.xania.zone_id
+  name    = "ooopsie.xania.org"
+  type    = each.value
+  alias {
+    name                   = aws_cloudfront_distribution.ooopsie-redirect.domain_name
+    zone_id                = aws_cloudfront_distribution.ooopsie-redirect.hosted_zone_id
+    evaluate_target_health = false
   }
 }
