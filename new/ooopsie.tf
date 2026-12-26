@@ -36,6 +36,43 @@ resource "aws_route53_record" "ooopsie-www" {
   records = ["mattgodbolt.github.io"]
 }
 
+# Mail to ooopsie.dev goes to Google Workspace, as it does for godbolt.org.
+resource "aws_route53_record" "ooopsie-mail" {
+  zone_id = data.aws_route53_zone.ooopsie.zone_id
+  name    = "ooopsie.dev"
+  type    = "MX"
+  ttl     = 3600
+  records = [
+    "1 aspmx.l.google.com",
+    "5 alt1.aspmx.l.google.com",
+    "5 alt2.aspmx.l.google.com",
+    "10 alt3.aspmx.l.google.com",
+    "10 alt4.aspmx.l.google.com",
+  ]
+}
+
+# Route 53 keeps every TXT value for a name in one record set, so any later ones belong here too.
+resource "aws_route53_record" "ooopsie-txt" {
+  zone_id = data.aws_route53_zone.ooopsie.zone_id
+  name    = "ooopsie.dev"
+  type    = "TXT"
+  ttl     = 3600
+  records = [
+    "v=spf1 include:_spf.google.com ~all",
+    "google-site-verification=_ogkW6rWGU_VQ5w4PANpFdEVN-fvgtun3ZIajcqkBeM",
+  ]
+}
+
+# Monitor only: Google does not sign mail as ooopsie.dev until DKIM is set up, so a stricter policy
+# could send our own replies to spam.
+resource "aws_route53_record" "ooopsie-dmarc" {
+  zone_id = data.aws_route53_zone.ooopsie.zone_id
+  name    = "_dmarc.ooopsie.dev"
+  type    = "TXT"
+  ttl     = 3600
+  records = ["v=DMARC1; p=none"]
+}
+
 # The old address, ooopsie.xania.org, redirects here for good. The path and query string are kept,
 # and browsers carry the #program=... part across by themselves.
 resource "aws_cloudfront_function" "ooopsie-redirect" {
