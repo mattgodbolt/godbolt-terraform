@@ -63,14 +63,13 @@ resource "aws_route53_record" "ooopsie-txt" {
   ]
 }
 
-# Monitor only, until mail signed with the key below has been seen going out. A stricter policy before
-# then could send our own replies to spam.
+# Asks receivers to treat mail that fails both SPF and DKIM for ooopsie.dev as spam.
 resource "aws_route53_record" "ooopsie-dmarc" {
   zone_id = data.aws_route53_zone.ooopsie.zone_id
   name    = "_dmarc.ooopsie.dev"
   type    = "TXT"
   ttl     = 3600
-  records = ["v=DMARC1; p=none"]
+  records = ["v=DMARC1; p=quarantine"]
 }
 
 # The public key Google signs our mail with. A TXT string holds at most 255 characters, so the
