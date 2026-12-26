@@ -36,6 +36,56 @@ resource "aws_route53_record" "ooopsie-www" {
   records = ["mattgodbolt.github.io"]
 }
 
+# Mail to ooopsie.dev goes to Google Workspace, as it does for godbolt.org.
+resource "aws_route53_record" "ooopsie-mail" {
+  zone_id = data.aws_route53_zone.ooopsie.zone_id
+  name    = "ooopsie.dev"
+  type    = "MX"
+  ttl     = 3600
+  records = [
+    "1 aspmx.l.google.com",
+    "5 alt1.aspmx.l.google.com",
+    "5 alt2.aspmx.l.google.com",
+    "10 alt3.aspmx.l.google.com",
+    "10 alt4.aspmx.l.google.com",
+  ]
+}
+
+# Route 53 keeps every TXT value for a name in one record set, so any later ones belong here too.
+resource "aws_route53_record" "ooopsie-txt" {
+  zone_id = data.aws_route53_zone.ooopsie.zone_id
+  name    = "ooopsie.dev"
+  type    = "TXT"
+  ttl     = 3600
+  records = [
+    "v=spf1 include:_spf.google.com ~all",
+    "google-site-verification=_ogkW6rWGU_VQ5w4PANpFdEVN-fvgtun3ZIajcqkBeM",
+  ]
+}
+
+# Monitor only, until mail signed with the key below has been seen going out. A stricter policy before
+# then could send our own replies to spam.
+resource "aws_route53_record" "ooopsie-dmarc" {
+  zone_id = data.aws_route53_zone.ooopsie.zone_id
+  name    = "_dmarc.ooopsie.dev"
+  type    = "TXT"
+  ttl     = 3600
+  records = ["v=DMARC1; p=none"]
+}
+
+# The public key Google signs our mail with. A TXT string holds at most 255 characters, so the
+# value is split in two, and readers join it back together.
+resource "aws_route53_record" "ooopsie-dkim" {
+  zone_id = data.aws_route53_zone.ooopsie.zone_id
+  name    = "google._domainkey.ooopsie.dev"
+  type    = "TXT"
+  ttl     = 3600
+  records = [join("\"\"", [
+    "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnH4OBJxgq4iMUEsF1w1yKWsG6xIQUjQSEfeL76wLGd6IBeqHcBmgaZif0fY1onhlyAhs22Xw84smh218i+CbxBk7f2kXncURlE4L0RacYa+Qx+zif/GGBPz8kAWCEn3aYFztQ7ZPpe4baRS1H9iby7KvRSTHUZ2w42TDOL1RjjWZmOt/ljGXiODGWU+TU/kjU",
+    "W9x+QR3quGwWI1X526mcZH/ximqNnZyje2H7FZ4PdsNxKcXoEpnSROVE+g/JriEDmhsHjw0HgHmEhp+IHLeiQATwsvDF4HwBXiJNAKWEwoR0xDddVtBSKdzhqG7s+nMcJ/5XnlsxXJajtgIIum/+wIDAQAB",
+  ])]
+}
+
 # The old address, ooopsie.xania.org, redirects here for good. The path and query string are kept,
 # and browsers carry the #program=... part across by themselves.
 resource "aws_cloudfront_function" "ooopsie-redirect" {
