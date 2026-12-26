@@ -63,14 +63,27 @@ resource "aws_route53_record" "ooopsie-txt" {
   ]
 }
 
-# Monitor only: Google does not sign mail as ooopsie.dev until DKIM is set up, so a stricter policy
-# could send our own replies to spam.
+# Monitor only, until mail signed with the key below has been seen going out. A stricter policy before
+# then could send our own replies to spam.
 resource "aws_route53_record" "ooopsie-dmarc" {
   zone_id = data.aws_route53_zone.ooopsie.zone_id
   name    = "_dmarc.ooopsie.dev"
   type    = "TXT"
   ttl     = 3600
   records = ["v=DMARC1; p=none"]
+}
+
+# The public key Google signs our mail with. A TXT string holds at most 255 characters, so the
+# value is split in two, and readers join it back together.
+resource "aws_route53_record" "ooopsie-dkim" {
+  zone_id = data.aws_route53_zone.ooopsie.zone_id
+  name    = "google._domainkey.ooopsie.dev"
+  type    = "TXT"
+  ttl     = 3600
+  records = [join("\"\"", [
+    "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnH4OBJxgq4iMUEsF1w1yKWsG6xIQUjQSEfeL76wLGd6IBeqHcBmgaZif0fY1onhlyAhs22Xw84smh218i+CbxBk7f2kXncURlE4L0RacYa+Qx+zif/GGBPz8kAWCEn3aYFztQ7ZPpe4baRS1H9iby7KvRSTHUZ2w42TDOL1RjjWZmOt/ljGXiODGWU+TU/kjU",
+    "W9x+QR3quGwWI1X526mcZH/ximqNnZyje2H7FZ4PdsNxKcXoEpnSROVE+g/JriEDmhsHjw0HgHmEhp+IHLeiQATwsvDF4HwBXiJNAKWEwoR0xDddVtBSKdzhqG7s+nMcJ/5XnlsxXJajtgIIum/+wIDAQAB",
+  ])]
 }
 
 # The old address, ooopsie.xania.org, redirects here for good. The path and query string are kept,
