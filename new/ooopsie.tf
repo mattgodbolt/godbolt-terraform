@@ -63,7 +63,8 @@ resource "aws_route53_record" "ooopsie-txt" {
   ]
 }
 
-# Asks receivers to treat mail that fails both SPF and DKIM for ooopsie.dev as spam.
+# Asks receivers to treat mail from ooopsie.dev as spam unless SPF or DKIM passes for ooopsie.dev
+# itself. Our SPF passes for another domain, so this relies on Google's DKIM signature.
 resource "aws_route53_record" "ooopsie-dmarc" {
   zone_id = data.aws_route53_zone.ooopsie.zone_id
   name    = "_dmarc.ooopsie.dev"
