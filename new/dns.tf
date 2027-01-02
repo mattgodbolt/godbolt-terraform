@@ -115,6 +115,19 @@ resource "aws_route53_record" "spf" {
   ]
 }
 
+# The public key Google signs our mail with. A TXT string holds at most 255 characters, so the
+# value is split in two, and readers join it back together.
+resource "aws_route53_record" "xania-dkim" {
+  zone_id = aws_route53_zone.xania.zone_id
+  name    = "google._domainkey"
+  type    = "TXT"
+  ttl     = 3600
+  records = [join("\"\"", [
+    "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkxB/BGpshhHUTtzfZIR65k3vAbkt2d9FyZwh62zTSFSvUCgZgLtyvx08ARMetygvWhxK5wHjKUauwotjH5gb8vWLPZq/hxL8HP4A2/m4OiAR+akGqwLNaSNqZzKTkHwztPPgupFafqhDWfXQmchFLr249lVOfYvs1n5Ob7Po7Tej2O9b6U/ZFKQHCasODdMLD",
+    "+zDanFfsMOxU1ExKJvd10P4GY/I22Hf+omY5+r0SdL39BektHReXYdTZArHOHaHiK0eYN646YRtmlGrizxl3zh9KqeZ1z2T6Wgrfnq/IqMq17z+XhQVMmceVfawFvIlgIya/ZMXIIFWEdWQOdtkbwIDAQAB",
+  ])]
+}
+
 resource "aws_route53_record" "mail" {
   name    = ""
   type    = "MX"
